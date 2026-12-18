@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台語字音字形練習</title>
+<meta name="claude:search" content="臺灣台語字音字形的計時練習遊戲：看漢字詞打出指定字的台羅拼音，或看台羅拼音寫出漢字。可選頁數範圍與題數，總時間倒數，答對顯示綠圈、答錯顯示紅叉，跳過的題目可回頭作答，結束後列出全部答題紀錄與正確答案。類似閩南語字音字形競賽的練習卷。">
+<style>
+  :root{
+    --bg:#f7bcb0; --card:#fffdf8; --ink:#2b2622; --muted:#7a6f64; --line:#e3d8c6;
+    --accent:#b5452f; --accent2:#2f6f6a; --good:#2e7d4f; --bad:#c0392b; --warn:#d68910;
+    --qfont:"Noto Sans TC","Source Han Sans TC","思源黑體","Noto Sans CJK TC","Microsoft JhengHei","微軟正黑體","PingFang TC","Heiti TC",sans-serif;
+    --rfont:"Noto Sans","Source Sans 3","Segoe UI","Helvetica Neue",Arial,var(--qfont);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Heiti TC",sans-serif;line-height:1.6}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 18px 60px}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  h1{margin:0;font-size:28px;letter-spacing:.06em}
+  h1 small{display:block;font-size:14px;color:var(--muted);letter-spacing:0;font-weight:normal}
+  .card{background:var(--card);border:1px solid #e3998c;border-radius:14px;padding:22px 24px;margin-bottom:18px;box-shadow:0 2px 0 rgba(0,0,0,.03)}
+  h2{font-size:20px;margin:0 0 14px}
+  label{font-weight:600}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+  .row .k{display:inline-block;min-width:76px;text-align:center;padding:2px 10px;border-radius:6px;background:#f7d9cf;color:var(--ink);font-weight:600}
+  .khead{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
+  input[type=number]{width:76px;font-size:18px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;text-align:center;background:#fff}
+  .chk{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;cursor:pointer;background:#fff;font-weight:500}
+  .chk input{width:18px;height:18px;accent-color:var(--accent)}
+  .hint{color:var(--muted);font-size:14px}
+  .err{color:var(--bad);font-size:14px;min-height:1.4em}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#fff;padding:8px 16px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:18px;padding:10px 28px;font-weight:600}
+  button.primary:hover{filter:brightness(1.07)}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.5;cursor:default}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600;background:#faf5ec}
+  .rules li{margin:3px 0}
+  .hidden{display:none!important}
+  /* game */
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:15px;margin-bottom:10px}
+  .qtype{display:inline-block;background:var(--accent2);color:#fff;border-radius:999px;padding:2px 12px;font-size:14px}
+  .prompt{font-size:17px;color:var(--muted);margin:14px 0 4px}
+  /* 題目字形比照「110 年全國語文競賽 閩南語字音字形」試題：黑體（思源黑體／Noto Sans TC）一般粗細 */
+  .question{font-size:44px;text-align:left;margin:18px 0 6px;letter-spacing:.08em;font-family:var(--qfont);font-weight:400;word-break:break-all}
+  .question.roman{font-family:var(--rfont);letter-spacing:.02em;font-size:40px}
+  .question .t{color:var(--accent);font-weight:400}
+  .question .qno{color:var(--muted);font-family:var(--qfont);letter-spacing:0;margin-right:.3em}
+  .question .qmark{font-family:var(--qfont);font-weight:700;letter-spacing:0;margin-left:.35em}
+  .question .qmark.ok{color:var(--good)} .question .qmark.no{color:var(--bad)}
+  .gtop{display:flex;align-items:center;gap:14px}
+  #btnSound{font-size:14px;padding:4px 10px}
+  .src{text-align:left;color:var(--muted);font-size:14px}
+  .answer{display:flex;gap:10px;justify-content:flex-start;margin-top:18px;flex-wrap:wrap}
+  #ans{font-size:28px;padding:8px 14px;width:min(360px,100%);text-align:left;border:2px solid var(--line);border-radius:10px;font-family:var(--rfont)}
+  #ans:focus{outline:none;border-color:var(--accent2)}
+  .answer{align-items:flex-start}
+  .answer > button,#ans{height:56px}
+  .anscol{display:flex;flex-direction:column;align-items:flex-start;width:min(360px,100%)}
+  .tones{display:flex;gap:6px;justify-content:flex-start;align-items:center;flex-wrap:wrap;margin-top:10px;width:max-content;max-width:calc(100vw - 60px)}
+  .tonehint{color:var(--muted);font-size:14px;white-space:nowrap;margin-left:4px}
+  .hanhint{color:var(--muted);font-size:18px;font-weight:600;margin:10px 0 0 4px}
+  /* 手機排版：一組意思完整的字（.ph）不拆開，要換行就整組換到下一行 */
+  .ph{display:inline-block}
+  .grp{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  .grps{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  td.na{white-space:nowrap}
+  @media (max-width:480px){
+    .wrap{padding:16px 12px 48px}
+    .card{padding:18px 16px}
+    .row .k{min-width:0}
+    .khead{flex-basis:100%}   /* 手機：「形式：二擇一」一列，選項換到下一列 */
+    .grp,.grps{gap:6px}
+    .grp input[type=number]{width:60px}
+    .question{font-size:34px} .question.roman{font-size:28px}
+    .tones{gap:4px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;max-width:none}
+    .tonehint{grid-column:1/-1;margin-left:2px}
+    #toneBtns button{min-width:0;padding:4px 2px;font-size:14px}
+    #toneBtns button b{font-size:18px}
+  }
+  .tones button{min-width:44px;padding:4px 8px;font-size:15px}
+  .tones button b{font-family:var(--rfont);font-size:20px;font-weight:400}
+  /* 台羅調號自繪：沒有預組字的「字母＋調號」（如 a̍、n̄g、n̂g），各字型位置不一，改用 CSS 畫在字母正上方 */
+  /* 左上角：總時間倒數（秒） */
+  .clock{display:inline-block;margin:-8px 0 -4px;font-size:20px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
+  .clock b{font-size:26px;color:var(--ink)}
+  .clock.low b{color:var(--bad)}
+  /* 答題後只顯示圈叉 */
+  .mark{font-size:46px;line-height:1;margin-top:14px;font-weight:700}
+  .mark.ok{color:var(--good)} .mark.no{color:var(--bad)}
+  /* 跳過的題號：方形小按鍵 */
+  .skipbox{margin-top:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .skipbox .lbl{color:var(--muted);font-size:14px}
+  .sq{width:36px;height:36px;padding:0;border-radius:4px;font-size:15px;font-variant-numeric:tabular-nums;border:1px solid #e3cf7a;color:var(--ink);background:#fff6cc}
+  .sq:not(:disabled):hover{background:#ffeb99}
+  .sq.cur{background:var(--accent2);border-color:var(--accent2);color:#fff}
+  .sq:disabled{opacity:.7;cursor:default}
+  .nw{white-space:nowrap}
+  .tm{position:relative;display:inline-block}
+  .tm .mk{display:inline-block;width:0;height:0;vertical-align:baseline}
+  .tm .mk::before,.tm .mk::after{content:'';position:absolute;left:0;right:0;margin:0 auto}
+  .mk.t8::before{width:.075em;height:.23em;background:currentColor;transform:translateY(calc(-1ex - .29em))}
+  .mk.t7::before{left:14%;right:14%;height:.07em;background:currentColor;transform:translateY(calc(-1ex - .19em))}
+  .mk.t5::before{width:.2em;height:.2em;border-top:.07em solid currentColor;border-left:.07em solid currentColor;transform:translateY(calc(-1ex - .19em)) rotate(45deg)}
+  .mk.t2::before,.mk.t3::before{width:.075em;height:.22em;background:currentColor;transform:translateY(calc(-1ex - .28em)) rotate(40deg)}
+  .mk.t3::before{transform:translateY(calc(-1ex - .28em)) rotate(-40deg)}
+  .mk.t9::before,.mk.t9::after{width:.07em;height:.2em;background:currentColor}
+  .mk.t9::before{transform:translate(-.09em,calc(-1ex - .27em)) rotate(35deg)}
+  .mk.t9::after{transform:translate(.09em,calc(-1ex - .27em)) rotate(35deg)}
+  /* 答案欄：拼音題時文字改由疊在上面的 #ansView 顯示（同樣自繪調號），游標仍在輸入框 */
+  .ansbox{position:relative;display:inline-block;width:min(360px,100%)}
+  .ansbox #ans{width:100%}
+  #ansView{position:absolute;inset:0;padding:8px 16px;display:flex;align-items:center;justify-content:flex-start;
+    font-size:28px;font-family:var(--rfont);white-space:pre;overflow:hidden;pointer-events:none;color:var(--ink)}
+  .ansbox.mirror #ans{color:transparent;caret-color:var(--ink)}
+  .ansbox:not(.mirror) #ansView{display:none}
+  .feedback{margin-top:18px;padding:14px 16px;border-radius:10px;font-size:17px}
+  .feedback.ok{background:#e7f4ec;border:1px solid #b9dfc8}
+  .feedback.no{background:#fbeaea;border:1px solid #efc1bd}
+  .feedback .big{font-size:22px;font-weight:700}
+  .roman-font{font-family:var(--rfont)}
+  .score-big{font-size:72px;font-weight:800;color:var(--accent);text-align:left;line-height:1.1}
+  .stats{display:flex;justify-content:flex-start;gap:26px;flex-wrap:wrap;color:var(--muted);margin:6px 0 16px}
+  .stats b{color:var(--ink);font-size:20px}
+  .tag-ok{color:var(--good);font-weight:700}.tag-no{color:var(--bad);font-weight:700}
+  .center{text-align:left}
+  td.res{font-size:20px;font-weight:700}
+  .tabs{display:flex;gap:8px}
+  .dlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+  .dlgbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;width:min(420px,100%)}
+  .dlgbox p{margin:0 0 16px;font-size:17px}
+  .dlgbox div{display:flex;gap:10px}
+  /* 手機：兩個紀錄表格改成一筆一張小卡，不再把字擠成一字一行 */
+  @media (max-width:600px){
+    .rtab thead,.rectab thead{display:none}
+    .rtab,.rtab tbody,.rectab,.rectab tbody{display:block}
+    .rtab tr{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+    .rtab td{border:0;padding:1px 0}
+    .rtab td:nth-child(1){grid-column:1;grid-row:1}
+    .rtab td:nth-child(2){grid-column:2;grid-row:1}
+    .rtab td:nth-child(5){grid-column:3;grid-row:1}
+    .rtab td:nth-child(3){grid-column:2;grid-row:2}
+    .rtab td:nth-child(4){grid-column:2;grid-row:3}
+    .rtab td:nth-child(3)::before{content:'正確答案：';color:var(--muted);font-family:var(--qfont);font-weight:400}
+    .rtab td:nth-child(4)::before{content:'你的答案：';color:var(--muted);font-family:var(--qfont);font-weight:400}
+    .rectab tr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+    .rectab td{border:0;padding:1px 0;white-space:nowrap}
+    .rectab td:nth-child(1)::before{content:'第 ';color:var(--muted)}
+    .rectab td:nth-child(1)::after{content:' 局';color:var(--muted)}
+    .rectab td:nth-child(7){margin-left:auto}
+    .rectab td:nth-child(7)::after{content:' 分';color:var(--muted)}
+    .rectab td:nth-child(3){order:1;flex-basis:100%}
+    .rectab td:nth-child(4),.rectab td:nth-child(5),.rectab td:nth-child(6){order:2}
+    .rectab td:nth-child(4)::after{content:' 題'}
+    .rectab td:nth-child(6)::before{content:'答對 ';color:var(--muted)}
+  }
+  /* 遊戲中：收起最上面的標題列，讓題目和答案框留在畫面最上方 */
+  body.playing header{display:none}
+  body.playing .wrap{padding-top:10px}
+  /* 題目固定在同一行，太長時自動縮小字 */
+  #game .question{white-space:nowrap;word-break:normal}
+  @media (max-width:480px){
+    body.playing .wrap{padding:8px 10px 40px}
+    body.playing #game .card{padding:12px 12px}
+    #game .question{margin:6px 0 2px;font-size:28px}
+    #game .question.roman{font-size:24px}
+    #game .clock{margin:0}
+    /* 答案框、送出、跳過排在同一行；調號按鍵放在下一行 */
+    #game .answer{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin-top:8px;align-items:start}
+    #game .anscol{display:contents}
+    #game .ansbox{grid-column:1;grid-row:1;width:100%}
+    #game #btnSubmit{grid-column:2;grid-row:1;padding:0 14px;font-size:17px}
+    #game #btnSkip{grid-column:3;grid-row:1;padding:0 10px}
+    #game .tones{grid-column:1/-1;grid-row:2;margin-top:4px}
+    #game .hanhint{grid-column:1/-1;grid-row:2;margin:4px 0 0 2px;font-size:16px}
+    #ans{font-size:24px;padding:8px 10px}
+    #ansView{font-size:24px;padding:8px 12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>台語字音字形練習</h1>
+    <div class="tabs">
+      <button class="ghost" id="btnHome">首頁</button>
+      <button class="ghost" id="btnRecords">今日紀錄</button>
+    </div>
+  </header>
+
+  <!-- 首頁 -->
+  <section id="home">
+    <div class="card">
+      <h2>遊戲設定</h2>
+      <div class="row"><span class="k">範圍：</span>
+        <span class="grps"><span class="grp">第 <input type="number" id="pFrom" min="1" max="25" value="1"> 頁</span><span class="grp">～ 第 <input type="number" id="pTo" min="1" max="25" value="25"> 頁</span></span>
+      </div>
+      <div class="row"><span class="k">題數：</span>
+        <span class="grp"><input type="number" id="qCount" min="1" max="200" value="10"> 題</span>
+      </div>
+      <div class="row"><span class="khead"><span class="k">形式：</span><span class="hint">二擇一</span></span>
+        <label class="chk"><input type="radio" name="form" id="fRoman" checked> 台羅拼音</label>
+        <label class="chk"><input type="radio" name="form" id="fHanzi"> 台文漢字</label>
+      </div>
+      <div class="row"><span class="k">時間：</span>
+        <span class="grp">每題限 <input type="number" id="perSec" min="1" max="600" value="6"> 秒</span>
+      </div>
+      <div class="hint">總秒數到就停止作答</div>
+      <div class="err" id="setErr"></div>
+      <div class="center"><button class="primary" id="btnStart">開始遊戲</button></div>
+    </div>
+
+  </section>
+
+  <!-- 遊戲中 -->
+  <section id="game" class="hidden">
+    <div class="card">
+      <div class="gtop"><div class="clock" id="gClock" aria-label="剩餘秒數"><b id="gSec">0</b> 秒</div><button class="ghost" id="btnSound" title="音效開關"></button></div>
+      <div class="question" id="gQ"></div>
+      <div class="answer">
+        <div class="anscol">
+        <span class="ansbox" id="ansBox"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false"><span id="ansView"></span></span>
+      <div class="tones" id="toneBtns">
+        <button data-m="́" title="第2調">2</button>
+        <button data-m="̀" title="第3調">3</button>
+        <button data-m="̂" title="第5調">5</button>
+        <button data-m="̄" title="第7調">7</button>
+        <button data-m="̍" title="第8調">8</button>
+        <button data-m="̋" title="第9調">9</button>
+        <span class="tonehint">第1、4聲調毋免拍數字</span>
+      </div>
+      <div class="hanhint hidden" id="hanHint">請打開手機手寫功能</div>
+        </div>
+        <button class="primary" id="btnSubmit">送出</button>
+        <button id="btnSkip">跳過</button>
+      </div>
+      <div class="skipbox hidden" id="skipBox"><span class="lbl">跳過的題：</span><span id="skipList" style="display:contents"></span><span class="lbl" id="skipHint"></span></div>
+      <div class="center" style="margin-top:14px">
+        <button class="ghost" id="btnQuit">結束這局</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="result" class="hidden">
+    <div class="card">
+      <h2 class="center">本局結果</h2>
+      <div class="score-big" id="rScore">0</div>
+      <div class="center hint">分（滿分 100）</div>
+      <div class="stats">
+        <span>答對 <b id="rCorrect">0</b> / <span id="rTotal">0</span></span>
+        <span>答對率 <b id="rRate">0%</b></span>
+        <span>作答時間 <b id="rUsed">0</b> 秒</span>
+      </div>
+      <div class="center hint" id="rSetting"></div>
+      <div class="btns" style="margin:16px 0">
+        <button class="primary" id="btnAgain">同樣設定再玩一次</button>
+        <button id="btnBack">回首頁</button>
+      </div>
+      <h2>答題紀錄</h2>
+      <table class="rtab"><thead><tr><th>題號</th><th>題目</th><th>正確答案</th><th>你的答案</th><th>對錯</th></tr></thead><tbody id="rBody"></tbody></table>
+    </div>
+  </section>
+
+  <!-- 今日紀錄 -->
+  <section id="records" class="hidden">
+    <div class="card">
+      <h2>今日遊戲紀錄 <span class="hint" id="recDate"></span></h2>
+      <div id="recEmpty" class="hint">今天還沒有遊戲紀錄。</div>
+      <table id="recTable" class="rectab"><thead><tr><th>#</th><th>時間</th><th>頁數範圍</th><th>題數</th><th>形式</th><th>答對</th><th>分數</th></tr></thead><tbody id="recBody"></tbody></table>
+      <div class="stats" id="recSum"></div>
+      <div class="center"><button id="btnClear">清除今日紀錄</button></div>
+    </div>
+  </section>
+</div>
+
+<div class="dlg hidden" id="dlg" role="dialog" aria-modal="true"><div class="dlgbox"><p id="dlgMsg"></p><div><button class="primary" id="dlgOk">確定</button><button id="dlgNo">取消</button></div></div></div>
+
+<script>
+/* 題庫：[頁碼, 漢字詞, 台羅拼音]，抽自「115年全國語文競賽臺中市初賽臺灣台語字音字形參考題」 */
+const BANK = [[1,"一匹布","tsi̍t phit pòo"],[1,"三界娘仔","sam-kài-niû-á"],[1,"一甲子","tsi̍t kah-tsí"],[1,"上蓋","siōng-kài"],[1,"一年半載","it liân puàn tsáinn"],[1,"下司","ē-si"],[1,"一注錢","tsi̍t tù tsînn"],[1,"下本錢","hē pún-tsînn"],[1,"一重皮","tsi̍t tîng phuê/phê/phêr"],[1,"下願","hē-guān"],[1,"一圈肚","tsi̍t khian tōo"],[1,"凡勢","huān-sè"],[1,"一逝路","tsi̍t tsuā lōo"],[1,"土直","thóo-ti̍t"],[1,"一睏仔","tsi̍t-khùn-á"],[1,"大臣","tāi-sîn"],[1,"一葩電火","tsi̍t pha tiān-hué/hé"],[1,"大肚胿仔","tuā-tōo-kuai-á"],[1,"一寡仔","tsi̍t-kuá-á"],[1,"大官","ta-kuann"],[1,"一舖路","tsi̍t-phòo-lōo"],[1,"大家","ta-ke"],[1,"一橛甘蔗","tsi̍t kue̍h kam-tsià"],[1,"大富","tuā-pù"],[1,"一霎仔久","tsi̍t-tiap-á-kú"],[1,"大龐","tuā-phiāng"],[1,"一軀衫","tsi̍t su sann"],[1,"寸棗","tshùn-tsó"],[1,"入被","ji̍p/li̍p-phuē/phē"],[1,"小可仔","sió-khuá-á"],[1,"刁工","tiau/thiau-kang"],[1,"小使仔","siáu-sú-á"],[1,"刁持","thiau/tiau-tî"],[1,"小眯一下","sió-bî--tsi̍t-ē"],[1,"丈人爸","tiūnn-lâng-pâ"],[1,"山剌","suann-lua̍h"],[1,"丈姆","tiūnn-ḿ"],[1,"山崁","suann-khàm"],[1,"三界公","Sam-kài-kong"],[1,"山墘","suann-kînn"],[2,"干焦","kan-ta/na/tann"],[2,"木欒仔","bo̍k-luân-á"],[2,"才調","tsâi-tiāu"],[2,"中旬","tiong-sûn"],[2,"歹聲嗽","pháinn-siann-sàu"],[2,"丹田","tan-tiân"],[2,"五仙錢","gōo sián tsînn"],[2,"毋但","m̄-nā/niā"],[2,"內裡","lāi-lí"],[2,"公共","kong-kiōng"],[2,"毋過","m̄-koh/kò/kù"],[2,"冇粟","phànn-tshik"],[2,"冇數","phànn-siàu"],[2,"水泱","tsuí-iann"],[2,"冗剩","liōng-siōng"],[2,"分伻","pun-phenn"],[2,"水蛆","tsuí-tshi/tshu"],[2,"分散","hun-suànn"],[2,"友邦","iú-pang"],[2,"水碓","tsuí-tuì"],[2,"反僥","huán-hiau"],[2,"天使","thinn-sài"],[2,"水閘仔","tsuí-tsa̍h-á"],[2,"手指","tshiú-tsí"],[2,"手䘼","tshiú-ńg"],[2,"水濆出來","tsuí bùn--tshut-lâi"],[2,"手橐仔","tshiú-lok-á"],[2,"手蹄仔","tshiú-tê/tuê/terê-á"],[2,"火引","hué/hé-ín"],[2,"手頭絚","tshiú-thâu ân"],[2,"火夾","hué/hé-ngeh"],[2,"火金蛄","hué/hé-kim-koo"],[2,"父兄","hū-hing"],[2,"父母","hū-bió"],[2,"牛杙仔","gû-khi̍t-á"],[2,"牛螕","gû-pi"],[2,"牛籠","gû-lông"],[2,"王祿仔仙","ông-lo̍k-á-sian"],[2,"主持","tsú-tshî"],[2,"乍白菜","tsànn-pe̍h-tshài"],[3,"乍油","tsànn-iû"],[3,"幼茈","iù-tsínn"],[3,"仝字勻","kāng jī/lī-ûn"],[3,"幼稚","iù-tī"],[3,"代先","tāi-sing"],[3,"正爿","tsiànn-pîng"],[3,"代誌","tāi-tsì"],[3,"瓜仔哖","kue-á-nî"],[3,"出張","tshut-tiunn"],[3,"瓜笠仔","kue-le̍h/lue̍h-á"],[3,"出擢","tshut-tioh"],[3,"生鉎","senn/sinn-sian"],[3,"加陰寒","ka-iam-kuânn"],[3,"生鍋","senn/sinn-ue/e"],[3,"半陰陽仔","puànn-iam-iûnn-á"],[3,"田庄","tshân-tsng"],[3,"古錐","kóo-tsui"],[3,"白頭鵠仔","pe̍h-thâu-khok-á"],[3,"囚犯","siû-huān"],[3,"白鏨雞","pe̍h-tsām-ke/kue"],[3,"四句聯","sì-kù-liân"],[3,"目蚶","ba̍k-ham"],[3,"四秀仔","sì-siù-á"],[3,"目睭重巡","ba̍k-tsiu tîng-sûn"],[3,"四界抨","sì-kè/kuè phiann"],[3,"目睭瞌瞌","ba̍k-tsiu kheh/khueh-kheh/khueh"],[3,"四界趖","sì-kè/kuè sô"],[3,"目墘","ba̍k-kînn"],[3,"外甥","guē-sing"],[3,"穴道","hia̍t-tō"],[3,"失志","sit-tsì"],[3,"交代","kau-tài"],[3,"失智","sit-tì"],[3,"交葛","kau-kat/kuah"],[3,"尻脊骿","kha-tsiah-phiann"],[3,"交懍恂","ka-lún/nńg/líng-sún"],[3,"平均扯","pîng-kin/kun-tshé"],[3,"休閒","hiu-hân"],[3,"幼秀","iù-siù"],[3,"伨親","thīn-tshin"],[4,"兇狂","hiong-kông"],[4,"扦著","tshuann--tio̍h"],[4,"光映映","kng-iànn-iànn"],[4,"光爍爍","kng-sih-sih"],[4,"收瀾","siu-nuā"],[4,"光龐龐","kng-phiāng-phiāng"],[4,"共人偏","kā lâng phinn"],[4,"曲痀","khiau-ku"],[4,"共人唌","kā lâng siânn"],[4,"共人睨","kā lâng gîn"],[4,"曲盤","khik-puânn"],[4,"合軀","ha̍h-su"],[4,"同姒仔","tâng-sāi-á"],[4,"有一步取","ū tsi̍t-pōo-tshú"],[4,"因端","in-tuann"],[4,"囡仔囝","gín-á-kiánn"],[4,"有孝","iú-hàu"],[4,"奸巧","kan-khiáu"],[4,"好玄","hònn-hiân"],[4,"竹扦","tik-tshuann"],[4,"好佳哉","hó-ka-tsài"],[4,"好勢","hó-sè"],[4,"竹箬","tik-ha̍h"],[4,"如今","jû/lû-kim"],[4,"成格","tshiânn-kik/keh"],[4,"米潘","bí-phun"],[4,"成就","sîng-tsiū"],[4,"成親","sîng-tshin"],[4,"米籮","bí-luâ"],[4,"托下頦","thuh ē-hâi/huâi"],[4,"老歲仔","lāu-huè/hè-á"],[4,"考牢大學","khó-tiâu tāi-ha̍k"],[4,"考察","khó-tshat"],[4,"肉瘤","bah-liû"],[4,"艾草","hiānn-tsháu"],[4,"行氣","kiânn-khì"],[4,"行船","kiânn-tsûn"],[4,"行業","hâng-gia̍p"],[4,"伶俐","líng-lī"],[4,"伸勼","tshun-kiu"],[5,"佃戶","tiān-hōo"],[5,"尿苴仔","jiō/liō-tsū-á"],[5,"作弄","tsok-lōng"],[5,"庇佑","pì-iū"],[5,"作穡","tsoh-sit"],[5,"序大","sī-tuā"],[5,"克虧","khik-khui"],[5,"弄獅","lāng-sai"],[5,"兵役","ping-i̍k"],[5,"忤逆","ngóo-gi̍k"],[5,"卵仁","nn̄g-jîn/lîn"],[5,"快活","khuìnn/khuànn-ua̍h"],[5,"卵蛋","nn̄g-tuann"],[5,"扭尻川","ngiú/gió kha-tshng"],[5,"吞忍","thun-lún"],[5,"扭曲","niú-khiok"],[5,"吮魚頭","tshńg hî/hû-thâu"],[5,"扭搦","liú-la̍k"],[5,"呈現","thîng-hiān"],[5,"扲牢牢","gīm/gîm-tiâu-tiâu"],[5,"囥步","khǹg-pōo"],[5,"扶挺","phôo-thánn"],[5,"困苦","khùn-khóo"],[5,"扶頂司","phôo tíng-si"],[5,"坉井","thūn-tsénn/tsínn"],[5,"扶插","hû-tshah"],[5,"坉塗","thūn-thôo"],[5,"扷落去","ió--lo̍h-khì"],[5,"坎站","khám-tsām"],[5,"抌石頭","tìm tsio̍h-thâu"],[5,"夾菜","ngeh-tshài"],[5,"抓破皮","jiàu/liàu phuà-phuê/phê"],[5,"妥當","thò-tòng"],[5,"杉仔","sam-á"],[5,"尪仔標","ang-á-phiau"],[5,"李仔攕","lí-á-tshiám"],[5,"尾溜","bué/bé-liu"],[5,"杜蚓仔","tōo-kún/ún-á"],[5,"尾蝶仔","bué/bé-ia̍h-á"],[5,"步輦","pōo-lián"],[6,"步頻","pōo-pîn"],[6,"依倚","i-uá"],[6,"沃雨","ak-hōo"],[6,"兩光","lióng-kong"],[6,"芒種","bông-tsíng"],[6,"到今","kàu-tann"],[6,"見若","kiàn/kìnn-nā"],[6,"到手芳","tò-tshiú-phang"],[6,"角勢","kak-sì"],[6,"刺毛蟲","tshì-môo-thâng"],[6,"豆油碟仔","tāu-iû-ti̍h-á"],[6,"刺皮鞋","tshiah phuê/phê-ê/uê"],[6,"豆乾","tāu-kuann"],[6,"刺繡","tshiah-siù"],[6,"豆莢","tāu-ngeh"],[6,"刺鑿","tshì-tsha̍k"],[6,"赤焱焱","tshiah-iānn-iānn"],[6,"剁肉","tok-bah"],[6,"走相逐","tsáu-sio-jiok/lip"],[6,"剁斷","tok-tn̄g"],[6,"走標","tsáu-pio"],[6,"叔公","tsik-kong"],[6,"身軀","sin-khu"],[6,"周至","tsiu-tsì"],[6,"辛勞","sin-lô"],[6,"呼吸","hoo-khip"],[6,"㧒捔","hiat-ka̍k"],[6,"呼喚","hoo-huàn"],[6,"乖巧","kuai-khá"],[6,"呿呿嗽","khuh-khuh-sàu"],[6,"佮喙","kah-tshuì"],[6,"咒誓","tsiù-tsuā"],[6,"佯悾佯戇","tènn/tìnn-khong-tènn/tìnn-gōng"],[6,"坦敧","thán-khi"],[6,"併發症","pìng-huat-tsìng"],[6,"坱埃","ing-ia"],[6,"供四果","kìng sù-kó"],[6,"垃圾","lah-sap"],[6,"供給","kiong-kip"],[6,"垃儳","lâ-sâm"],[7,"姑不而將","koo-put-jî/lî-tsiong"],[7,"拍翸","phah-phún"],[7,"姑情","koo-tsiânn"],[7,"拍鱗","phah-lân"],[7,"定著","tiānn-tio̍h"],[7,"拖磨","thua-buâ"],[7,"定當","tīng-tòng"],[7,"拗裒","áu-pôo"],[7,"宛然","uán-jiân/liân"],[7,"拗蠻","áu-bân"],[7,"彼此","pí-tshú"],[7,"拚孤注","piànn koo-tù"],[7,"彼號","hit-lō/hō"],[7,"放帖仔","pàng-thiap-á"],[7,"往往","íng-íng"],[7,"放捒","pàng-sak"],[7,"往診","óng-tsín"],[7,"放蕩","hòng-tōng"],[7,"怙行的","kōo-kiânn--ê"],[7,"斧頭櫼仔","póo-thâu-tsinn-á"],[7,"所費","sóo-huì"],[7,"明仔載","bîn/miâ-á-tsài"],[7,"承水","sîn tsuí"],[7,"明年","mê/mâ/muâ-nî"],[7,"承球","sîn kiû"],[7,"松柏樠","tshîng-pik-miâ"],[7,"承諾","sîng-lo̍k"],[7,"欣羨","him-siān"],[7,"抾恨","khioh-hīn/hūn"],[7,"武俠","bú-kiap"],[7,"抾拾","khioh-si̍p"],[7,"沓沓仔","ta̍uh-ta̍uh-á"],[7,"抾捔","khioh-ka̍k"],[7,"沬水","bī-tsuí"],[7,"拄搪","tú-tn̄g"],[7,"泄尿","tshuā jiō/liō"],[7,"拊仔","hú-á"],[7,"泔糜仔","ám-muê/muâi/bê-á"],[7,"拍呃","phah-eh"],[7,"泡粿","phò-kué/ké"],[8,"炊粿","tshue/tshe kué/ké"],[8,"虯儉","khiû-khiām"],[8,"炕番薯","khòng han-tsî/tsû"],[8,"金幣","kim-pè"],[8,"炕窯","khòng-iô"],[8,"金蠅","kim-sîn"],[8,"爸公業","pē-kong-gia̍p"],[8,"門閂","mn̂g-tshuànn"],[8,"爸母","pē-bú"],[8,"門圈","mn̂g-khian"],[8,"狀元","tsiōng-guân"],[8,"阻礙","tsóo-gāi"],[8,"盲從","bông-tsiông"],[8,"阿妗","a-kīm"],[8,"盲腸","môo-tn̂g"],[8,"阿姆","a-ḿ"],[8,"空縫","khang-phāng"],[8,"雨霎仔","hōo-sap-á"],[8,"糾筋","kiù-kin/kun"],[8,"青盲","tshenn/tshinn-mê/mî"],[8,"罔食","bóng tsia̍h"],[8,"青苔","tshenn/tshinn-thî/tî"],[8,"肺癆","hì-lô"],[8,"𤆬囡仔","tshuā gín-á"],[8,"芫荽","iân-sui"],[8,"𤆬頭","tshuā-thâu"],[8,"芭蕉","pa-tsio"],[8,"𨑨迌","tshit/thit-thô"],[8,"花旦","hue-tuànn"],[8,"侮辱","bú-jio̍k/lio̍k"],[8,"花血","hue-hiat"],[8,"俗諺","sio̍k-gān"],[8,"花眉仔","hue-bî-á"],[8,"保庇","pó-pì"],[8,"花栽","hue-tsai"],[8,"前年","tsûn--nî"],[8,"花瓶","hue-pân"],[8,"勇健","ióng-kiānn"],[8,"花磚","hue-tsng"],[8,"勉強","bián-kióng"],[9,"南路鷹","lâm-lōo-ing"],[9,"曷使","a̍h/ia̍h-sái"],[9,"咳啾","ka/kha-tshiùnn"],[9,"枵飽吵","iau-pá-tshá"],[9,"哈唏","hah-hì"],[9,"枵饞","iau-sâi"],[9,"奏樂","tsàu-ga̍k"],[9,"洘秫秫","khó-tsu̍t-tsu̍t"],[9,"奕牌仔","ī pâi-á"],[9,"派駐","phài-tsù"],[9,"威脅","ui-hia̍p"],[9,"流糍","lâu-tsî"],[9,"威嚇","ui-hik"],[9,"流竄","liû-tshuàn"],[9,"宣誓","suan-sè"],[9,"炸豬油","tsuànn ti/tu-iû"],[9,"封鎖","hong-só"],[9,"牲醴","sing-lé"],[9,"峇微","bâ-bui"],[9,"狡怪","káu-kuài"],[9,"後嗣","hiō-sū"],[9,"甚至","sīm-tsì"],[9,"後壁","āu-piah"],[9,"相伨","sio-thīn"],[9,"思慕","su-bōo"],[9,"相剋","sio-khik"],[9,"怨嘆","uàn-thàn"],[9,"相唚","sio-tsim"],[9,"拭喙","tshit-tshuì"],[9,"相舂","sio-tsing"],[9,"指指","kí-tsáinn"],[9,"相𫝛","sio-siāng/siâng"],[9,"按呢","án-ne/ni"],[9,"盹瞌睡","tuh-ka-tsuē"],[9,"施捨","si-siá"],[9,"盹龜","tuh-ku"],[9,"昨日","tso̍h--ji̍t/li̍t"],[9,"砂石","sua-tsio̍h"],[9,"昨昏","tsa-hng"],[9,"胡蠅","hôo-sîn"],[10,"致蔭","tì-ìm"],[10,"倒摔向","tò-siàng-hiànn"],[10,"苛頭","khô-thâu"],[10,"倒頭栽","tò-thâu-tsai"],[10,"苦楝","khóo-līng"],[10,"倚靠","uá-khò"],[10,"苴枋","tsū-pang"],[10,"倩工人","tshiànn kang-lâng"],[10,"苴報紙","tsū pò-tsuá"],[10,"冥想","bîng-sióng"],[10,"茉莉","ba̍k-nī"],[10,"凊彩","tshìn-tshái"],[10,"虐待","gi̍k-thāi"],[10,"凍霜","tàng-sng"],[10,"虼蚤","ka-tsáu"],[10,"厝裡","tshù--lí/nih"],[10,"虼蚻","ka-tsua̍h"],[10,"員外","uân/guân-guē"],[10,"衫澹去","sann tâm--khì"],[10,"娘囝","niû-kiánn"],[10,"要求","iau-kiû"],[10,"家私","ke-si"],[10,"要意","iàu-ì"],[10,"家族","ka-tso̍k"],[10,"面色","bīn-sik"],[10,"崁蓋","khàm-kuà"],[10,"面憂面結","bīn-iu-bīn-kat"],[10,"恐龍","khióng-liông"],[10,"面熟","bīn-si̍k"],[10,"挨挨陣陣","e/ue-e/ue-tīn-tīn"],[10,"風霜","hong-song"],[10,"挩枋","thuah-pang"],[10,"𥐵仔","phiat-á"],[10,"挩窗","thuah-thang"],[10,"㾀勢","khiap-sì"],[10,"挹肥","ip-puî"],[10,"個性真峇","kò-sìng tsin bā"],[10,"挼目睭","juê/lê ba̍k-tsiu"],[10,"倒爿","tò-pîng"],[10,"挽茶","bán-tê"],[11,"捀茶","phâng-tê"],[11,"烏白炸","oo-pe̍h tsuànn"],[11,"烏白捎","oo-pe̍h sa"],[11,"捋頭鬃","lua̍h thâu-tsang"],[11,"烏白舞","oo-pe̍h-bú"],[11,"烏麻仔","oo-muâ-á"],[11,"捌字","bat/pat-jī/lī"],[11,"烏漚","oo-áu"],[11,"烏龍茶","oo-liông-tê"],[11,"捎無摠","sa-bó-tsáng"],[11,"班級","pan-kip"],[11,"留戀","liû-luân"],[11,"捎錢","sa-tsînn"],[11,"畚斗","pùn-táu"],[11,"疶屎","tshuah-sái"],[11,"捏塗尪仔","lia̍p-thôo-ang-á"],[11,"疼惜","thiànn-sioh"],[11,"眠夢","bîn-bāng"],[11,"揤電鈴","tshi̍h/ji̍h tiān-lîng"],[11,"眩船","hîn-tsûn"],[11,"破空","phuà-khang"],[11,"敆藥仔","kap-io̍h-á"],[11,"祕笈","pì-ki̍p"],[11,"神像","sîn-siōng"],[11,"時辰","sî-sîn"],[11,"秫米","tsu̍t-bí"],[11,"站節","tsām-tsat"],[11,"晏睏","uànn-khùn"],[11,"笑吻吻","tshiò-bún-bún"],[11,"笑咍咍","tshiò-hai-hai"],[11,"書刊","su-khan"],[11,"柴屐","tshâ-kia̍h"],[11,"柴箍","tshâ-khoo"],[11,"桌頂拈柑","toh-tíng ni-kam"],[11,"氣身惱命","khì-sin-lóo-miā"],[11,"氣暢忍","khì-thiòng-lún"],[11,"海沙埔","hái-sua-poo"],[11,"海峽","hái-kiap"],[11,"烏白㧒","oo-pe̍h-hiat"],[11,"烏白抨","oo-pe̍h phiann"],[12,"笑微微","tshiò-bi-bi"],[12,"草蜢仔","tsháu-meh-á"],[12,"納錢","la̍p-tsînn"],[12,"荏懶","lám-nuā"],[12,"純真","sûn-tsin"],[12,"袂磕得","bē/buē-kha̍p--tit"],[12,"紙坯","tsuá-phue/phe"],[12,"討債","thó-tsè"],[12,"紙搙一丸","tsuá jio̍k/lio̍k tsi̍t uân"],[12,"訕削","suān/suan-siah"],[12,"索仔冗去","soh-á līng--khì"],[12,"起呸面","khí-phuì-bīn"],[12,"翁仔姐","ang-á-tsiá"],[12,"退伍","thè-ngóo"],[12,"翁仔某","ang-á-bóo"],[12,"針咧揻","tsiam leh/teh ui"],[12,"翁婿","ang-sài"],[12,"針黹","tsiam-tsí"],[12,"臭尿薟","tshàu-jiō/liō-hiam"],[12,"閃爍","siám-sih"],[12,"臭殕","tshàu-phú"],[12,"馬拉松","ma-lá-sóng"],[12,"臭跤液","tshàu-kha-sio̍h"],[12,"馬馬虎虎","má-má-hu-hu"],[12,"臭臊","tshàu-tsho"],[12,"鬥相共","tàu-sann-kāng"],[12,"舐枝仔冰","tsīnn/tsn̄g/tsuīnn ki-á-ping"],[12,"鬥陣","tàu-tīn"],[12,"舐盤仔","tsīnn/tsn̄g/tsuīnn puânn-á"],[12,"鬥夥計","tàu-hué/hé-kì"],[12,"茈薑","tsínn-kiunn"],[12,"乾坤","khiân-khun"],[12,"茶鈷","tê-kóo"],[12,"假包","ké-pâu"],[12,"茶甌","tê-au"],[12,"偝巾","āinn/iāng-kin/kun"],[12,"草囷","tsháu-khûn"],[12,"健保","kiān-pó"],[12,"草絪","tsháu-in"],[12,"剪裁","tsián-tshâi"],[13,"剪綵","tsián-tshái"],[13,"挲草","so-tsháu"],[13,"參加","tsham-ka"],[13,"挲圓仔","so înn-á"],[13,"唌胡蠅","siânn hôo-sîn"],[13,"捧水","phóng-tsuí"],[13,"唱聲","tshiàng-siann"],[13,"捧米","phóng-bí"],[13,"啄龜","tok-ku"],[13,"捲螺仔旋","kńg-lê-á-tsn̄g"],[13,"啉水","lim tsuí"],[13,"掀報紙","hian pò-tsuá"],[13,"啟蒙","khé-bông"],[13,"掂看偌重","tìm khuànn guā/luā/juā tāng"],[13,"啥貨","siánn-huè/hè"],[13,"排列","pâi-lia̍t"],[13,"培墓","puē-bōng/bōo"],[13,"掠包","lia̍h-pau"],[13,"堅痡","kian-pôo"],[13,"掠狂","lia̍h-kông"],[13,"娶某","tshuā-bóo"],[13,"採購","tshái-kòo"],[13,"寂寞","tsi̍k-bo̍k"],[13,"接載","tsih-tsài"],[13,"屜仔","thuah-á"],[13,"敏豆仔","bín-tāu-á"],[13,"張持","tiunn-tî"],[13,"敘述","sū-su̍t"],[13,"強欲","kiōng-beh/bueh"],[13,"教鞭","kàu-pian"],[13,"徛起","khiā-khí"],[13,"斜角","tshua̍h-kak"],[13,"徛鵝","khiā-gô"],[13,"旋律","suân-lu̍t"],[13,"從到今","tsîng-kàu-tann"],[13,"條直","tiâu-ti̍t"],[13,"從細漢","tsîng-sè/suè-hàn"],[13,"梟雄","hiau-hiông"],[13,"悾悾戇戇","khong-khong-gōng-gōng"],[13,"梢聲","sau-siann"],[14,"欶奶","suh ling/ni/lin"],[14,"莫名其妙","bo̍k-bîng-kî-miāu/biāu"],[14,"欶管","suh-kóng"],[14,"蚶仔","ham-á"],[14,"淡薄仔","tām-po̍h-á"],[14,"規氣","kui-khì"],[14,"清氣相","tshing-khì-siùnn"],[14,"貧惰","pîn/pûn-tuānn"],[14,"牽羹","khan-kenn/kinn"],[14,"貪官汙吏","tham-kuann-ù-lī"],[14,"犁田","lê-tshân"],[14,"責任","tsik-jīm/līm"],[14,"現世","hiān-sì"],[14,"軟汫","nńg-tsiánn"],[14,"現出原形","hiàn-tshut guân-hîng"],[14,"逐家","ta̍k-ke"],[14,"現胸","hiàn-hing"],[14,"連鞭","liâm-mi/pinn"],[14,"球箠","kiû-tshuê/tshê"],[14,"都合","too-ha̍p"],[14,"瓷仔","huî-á"],[14,"陪綴","puê-tuè/tè"],[14,"產婆","sán-pô"],[14,"陰陽","im-iông"],[14,"痔瘡","tī-tshng"],[14,"陰鴆","im-thim"],[14,"眾人","tsìng-lâng"],[14,"陷眠","hām-bîn"],[14,"硓𥑮石","lóo-kóo-tsio̍h"],[14,"雪文沫","sap-bûn-phue̍h/phe̍h"],[14,"窒車","that-tshia"],[14,"頂擺","tíng-pái"],[14,"符號","hû-hō"],[14,"鳥仔岫","tsiáu-á-siū"],[14,"紮便當","tsah piān-tong"],[14,"鳥鼠張","niáu-tshí/tshú-tng"],[14,"荷包","hâ-pau"],[14,"麻射","bâ-siā"],[14,"莧菜","hīng-tshài"],[14,"麻粩","muâ-láu"],[15,"麻煩","mâ-huân"],[15,"揉塗跤","jiû/liû thôo-kha"],[15,"揍落去","bok--lo̍h-khì"],[15,"麻糍","muâ-tsî"],[15,"提物件","the̍h mi̍h-kiānn"],[15,"揬一空","tu̍h tsi̍t khang"],[15,"創治","tshòng-tī"],[15,"揬破","tu̍h-phuà"],[15,"揹冊包","phāinn tsheh-pau"],[15,"喉滇","âu-tīnn"],[15,"摒掃","piànn-sàu"],[15,"摒盪","piànn-tn̄g"],[15,"喙脣","tshuì-tûn"],[15,"敢若","kánn/kán-ná"],[15,"散凶","sàn-hiong"],[15,"喙焦喉渴","tshuì-ta-âu-khuah"],[15,"散步","sàn-pōo"],[15,"散赤","sàn-tshiah"],[15,"喙齒疼","tshuì-khí thiànn"],[15,"散票","suánn-phiò"],[15,"敨氣","tháu-khuì"],[15,"喙䫌","tshuì-phué/phé"],[15,"敨索仔","tháu soh-á"],[15,"智慧","tì-huī"],[15,"喝咻","huah-hiu"],[15,"智識","tì-sik"],[15,"替換","thè/thuè-uānn"],[15,"喝拳","huah-kûn"],[15,"棺柴","kuann-tshâ"],[15,"椅苴仔","í-tsū-á"],[15,"喝起喝倒","huah-khí-huah-tó"],[15,"喢胡蠅","sannh hôo-sîn"],[15,"媠氣","suí-khuì"],[15,"富戶","hù-hōo"],[15,"惱死","lóo--sí"],[15,"愣愣","gāng-gāng"],[15,"掔石頭","khian tsio̍h-thâu"],[15,"掣毛","tshuah-moo/mn̂g"],[15,"掰頭鬃","pué thâu-tsang"],[15,"揀食","kíng-tsia̍h"],[16,"椅條","í-liâu/tiâu"],[16,"硬拗","ngē/ngī-áu"],[16,"款行李","khuán hîng-lí"],[16,"稅厝","suè/sè-tshù"],[16,"殕色","phú-sik"],[16,"童乩","tâng-ki"],[16,"港都","káng-too"],[16,"粟鳥仔","tshik-tsiáu-á"],[16,"焙茶","puē-tê"],[16,"翕油飯","hip iû-pn̄g"],[16,"焠一空","tshuh tsi̍t khang"],[16,"肅貪","siok-tham"],[16,"無拑無扱","bô-khînn-bô-khi̍p"],[16,"脹肚","tiùnn-tōo"],[16,"無彩錢","bô-tshái tsînn"],[16,"脹胿","tiùnn-kui"],[16,"無較縒","bô-khah-tsua̍h"],[16,"菖蒲","tshiong-pôo"],[16,"焦蔫","ta-lian"],[16,"菜股","tshài-kóo"],[16,"猶未","iáu/iah/ah/á/iá-buē/bē"],[16,"菜真柯","tshài tsin kua"],[16,"猶原","iu-guân"],[16,"菜礤","tshài-tshuah"],[16,"猶閣","iáu/iah/ah/á/iá-koh"],[16,"菠薐仔菜","pue/pe-lîng-á-tshài"],[16,"番麥","huan-be̍h"],[16,"菩提樹","phôo-thê-tshiū"],[16,"痚呴","he-ku"],[16,"菩薩","phôo-sat"],[16,"痛疼","thàng-thiànn"],[16,"著作","tù-tsok"],[16,"發炎","huat-iām"],[16,"著獎","tio̍h-tsióng"],[16,"硩年錢","teh-nî-tsînn"],[16,"覕相揣","bih-sio-tshuē/tshē"],[16,"硩注","teh-tù"],[16,"評估","phîng-kóo"],[16,"硩嗽","teh-sàu"],[16,"貯水","té/tué-tsuí"],[17,"貴賓","kuì-pin"],[17,"飯匙銃","pn̄g-sî-tshìng"],[17,"貸款","tāi-khuán"],[17,"貺紅卵","hīng âng-nn̄g"],[17,"黃昏","hông-hun"],[17,"賀年卡","hō-nî-khah"],[17,"趁錢","thàn-tsînn"],[17,"黃梔仔花","n̂g-ki-á-hue"],[17,"越頭","ua̍t-thâu"],[17,"跋筊","pua̍h-kiáu"],[17,"𤲍燒","kheh/khueh-sio"],[17,"跍落去","khû--lo̍h-khì"],[17,"跑馬","pháu-bé"],[17,"剾風","khau-hong"],[17,"跔佇遐","ku tī hia"],[17,"跙冰","tshū-ping"],[17,"募款","bōo-khuán"],[17,"跙倒","tshū--tó"],[17,"鈕鈕仔","liú liú-á"],[17,"勥跤","khiàng-kha"],[17,"開破","khui-phuà"],[17,"階層","kai-tsân"],[17,"塌底","lap-té/tué"],[17,"雄骨","hiông-kut"],[17,"雄雄","hiông-hiông"],[17,"塌落來","lap--lo̍h-lâi"],[17,"雅緻","ngá-tì"],[17,"順紲","sūn-suà"],[17,"塗沙","thôo-sua"],[17,"飫喙","uì-tshuì"],[17,"塚仔埔","thióng-á-poo"],[17,"填落海","thiām lo̍h hái"],[17,"嫁娶","kè-tshuā"],[17,"嫁粧","kè-tsng"],[17,"微微仔笑","bî-bî-á-tshiò"],[17,"想像","sióng-siōng"],[17,"搜物件","tshiau mi̍h-kiānn"],[17,"搜紅毛塗","tshiau âng-mn̂g/bûn-thôo"],[17,"搜救犬","soo-kiù-khián"],[17,"搝大索","khiú/giú tuā-soh"],[18,"搢風","tsìnn hong"],[18,"楦闊","hùn-khuah"],[18,"搤空","iah-khang"],[18,"歇晝","hioh-tàu"],[18,"搩石頭","kiat tsio̍h-thâu"],[18,"歇喘","hioh-tshuán"],[18,"搬徙","puann-suá"],[18,"歲月","suè-gua̍t"],[18,"搵豆油","ùn tāu-iû"],[18,"溜旋","liu-suan"],[18,"搵料","ùn-liāu"],[18,"溢刺酸","ik-tshiah-sng"],[18,"斟予滇","thîn hōo tīnn"],[18,"煎茶","tsuann-tê"],[18,"斟茶","thîn tê"],[18,"煎藥仔","tsuann-io̍h-á"],[18,"斟酌","tsim-tsiok"],[18,"煏豬油","piak ti/tu-iû"],[18,"新正","sin-tsiann"],[18,"煞心","sannh-sim"],[18,"新婦","sin-pū"],[18,"煞尾","suah-bué/bé"],[18,"新陳代謝","sin-tîn-tāi-siā"],[18,"煞戲","suah-hì"],[18,"暗行","àm-hīng"],[18,"煠卵","sa̍h nn̄g"],[18,"暗崁","àm-khàm"],[18,"煠麵","sa̍h mī"],[18,"暗眠摸","àm-bîn-bong"],[18,"煩惱","huân-ló"],[18,"暗漠漠","àm-bo̍k-bo̍k"],[18,"當店","tǹg-tiàm"],[18,"暗毿","àm-sàm"],[18,"硼砂","phîng/pîng-se"],[18,"會使","ē-sái/saih"],[18,"碌硞馬","lo̍k-kho̍k-bé"],[18,"會計","kuè-kè"],[18,"窞肚","thām-tóo"],[18,"會當","ē-tàng"],[18,"筧水","khiò-tsuí"],[19,"節氣","tseh/tsueh-khuì"],[19,"較停仔","khah-thîng-á"],[19,"經濟","king-tsè"],[19,"遏樹枝","at tshiū-ki"],[19,"罩雺","tà-bông"],[19,"鉛筆篋仔","iân-pit-kheh-á"],[19,"落伍","lo̍k-ngóo"],[19,"鉛鉼","iân-phiánn"],[19,"落杓","làu-sia̍h"],[19,"閘屏","tsa̍h-pîn"],[19,"落肥","lo̍h-puî"],[19,"零星","lân-san"],[19,"落氣","làu-khuì"],[19,"零售","lîng-siū"],[19,"落第","lo̍k-tē"],[19,"電火泡仔","tiān-hué/hé-pho̍k-á"],[19,"落跑","làu-phâu"],[19,"電火點著","tiān-hué/hé tiàm-to̍h"],[19,"落漆","lak-tshat"],[19,"電光","tiān-kong"],[19,"落魄","lo̍k-phik"],[19,"靴管","hia-kóng"],[19,"落褲","làu-khòo"],[19,"頓印仔","tǹg ìn-á"],[19,"蜂仔炮","phang-á-phàu"],[19,"頓椅頓桌","tǹg-í-tǹg-toh"],[19,"蜊仔","lâ-á"],[19,"鼎蓋","tiánn-kuà"],[19,"裌裘","kiap-hiû"],[19,"鼎鍋仔","tiánn-ue/e-á"],[19,"裝痟的","tsng-siáu--ê"],[19,"鼎邊趖","tiánn-pinn-sô"],[19,"賊仔市","tsha̍t-á-tshī"],[19,"𠞭花","liô-hue"],[19,"跤爪","kha-jiáu/niáu"],[19,"𠢕早","gâu-tsá"],[19,"跤骨扭著","kha-kut láu--tio̍h"],[19,"㔂甘蔗","lân kam-tsià"],[19,"跤兜","kha-tau"],[19,"厭氣","iàn-khì"],[20,"厭𤺪","ià-siān"],[20,"網路","bāng-lōo"],[20,"實捅捅","tsa̍t-thóng-thóng"],[20,"膏肓","koo-hông/hong/bông"],[20,"實櫼","tsa̍t-tsinn"],[20,"蓋毯仔","kah thán-á"],[20,"廕火","ìm hué/hé"],[20,"踅踅唸","se̍h-se̍h-liām"],[20,"慢且","bān-tshiánn"],[20,"踅螺梯","se̍h-lê-thui"],[20,"慣勢","kuàn-sì"],[20,"遛手","liù-tshiú"],[20,"摻鹽","tsham iâm"],[20,"酷刑","khok-hîng"],[20,"敲油","khà-iû"],[20,"鉼針","pín-tsiam"],[20,"敲電話","khà tiān-uē"],[20,"銀幕","gîn/gûn-bōo"],[20,"榴槤","liû-liân"],[20,"銅管仔","tâng-kóng-á"],[20,"滸苔","hóo-thî"],[20,"閣再","koh-tsài"],[20,"漂白","phiò-pe̍h"],[20,"領袖","líng-siù"],[20,"漉喙","lo̍k-tshuì"],[20,"𧌄蜅蠐","am-poo-tsê"],[20,"漚步","àu-pōo"],[20,"劍竹","kiàm-tik"],[20,"漚腳","àu-kioh"],[20,"噴射","phùn-siā"],[20,"漚衫","au sann"],[20,"增加","tsing-ka"],[20,"漩尿","suān-jiō/liō"],[20,"墨硯","ba̍k-hīnn"],[20,"漩桶","suān-tháng"],[20,"墨賊仔","ba̍k-tsa̍t-á"],[20,"熁燒","hannh/hah-sio"],[20,"廟公","biō-kong"],[20,"熗油飯","tshìng iû-pn̄g"],[20,"憤慨","hùn-khài"],[21,"撆紮","pih-tsah"],[21,"盤撋","puânn-nuá"],[21,"撆褲跤","pih khòo-kha"],[21,"盤牆仔","puânn tshiûnn-á"],[21,"撋鹹菜","nuá kiâm-tshài"],[21,"磅米芳","pōng bí-phang"],[21,"撏錢","jîm/lîm-tsînn"],[21,"窮分","khîng-hun"],[21,"撚喙鬚","lián tshuì-tshiu"],[21,"範勢","pān-sè"],[21,"撞一空","tōng tsi̍t khang"],[21,"糊塗","hôo-tôo"],[21,"撞球","tōng-kiû"],[21,"緣投","iân-tâu"],[21,"撨時鐘","tshiâu sî-tsing"],[21,"蓮苞頭","liân-pôo-thâu"],[21,"撨價數","tshiâu kè-siàu"],[21,"蓮蕉花","liân-tsiau-hue"],[21,"數想","siàu-siūnn"],[21,"蓮藕","liân-ngāu"],[21,"數簿","siàu-phōo"],[21,"蔗廍","tsià-phōo"],[21,"槳仔","tsiúnn-á"],[21,"蝨母","sat-bó/bú"],[21,"槺榔","khong-lông"],[21,"蝻蛇","lâm-tsuâ"],[21,"樟仔","tsiunn-á"],[21,"調派","tiàu-phài"],[21,"漿泔","tsiunn-ám"],[21,"豬胚","ti/tu-phue/phe"],[21,"熟似","si̍k-sāi"],[21,"賢慧","hiân-huē"],[21,"熟甓","si̍k phia̍h"],[21,"賭強","tóo-kiông"],[21,"獎狀","tsióng-tsn̄g"],[21,"遮日","jia/lia-ji̍t/li̍t"],[21,"璇石","suān-tsio̍h"],[21,"遮爾","tsiah-nī"],[21,"瘟疫","un-i̍k"],[21,"鄰長","lîn-tiúnn"],[22,"鋪地毯","phoo tē/tuē-thán"],[22,"歕鼓吹","pûn kóo-tshue/tshe"],[22,"霆水螺","tân tsuí-lê"],[22,"霆雷公","tân luî-kong"],[22,"歕𥰔仔","pûn phín-á"],[22,"靠礁","khuà-ta"],[22,"駐水","tū-tsuí"],[22,"歕觱仔","pûn pi-á"],[22,"駐死","tū--sí"],[22,"魩仔魚","but-á-hî/hû"],[22,"澹漉漉","tâm-lok-lok"],[22,"齒抿仔","khí-bín-á"],[22,"齒觳仔","khí-khok-á"],[22,"激派頭","kik-phài-thâu"],[22,"齒戳仔","khí-thok-á"],[22,"凝心","gîng-sim"],[22,"激骨話","kik-kut-uē"],[22,"噤喙","khiūnn-tshuì"],[22,"憶著","it-tio̍h"],[22,"激腦","kik-ló"],[22,"懊惱","àu-náu"],[22,"擔心","tam-sim"],[22,"燃料","jiân/liân-liāu"],[22,"據在","kì/kù-tsāi"],[22,"樹蔭","tshiū-ńg"],[22,"燃滾水","hiânn kún-tsuí"],[22,"橐袋仔","lak-tē-á"],[22,"橫直","huâinn/huînn-ti̍t"],[22,"瞞騙","muâ-phiàn"],[22,"橫逆","hîng-gi̍k"],[22,"磨坩","buâ-khann"],[22,"磨粿","bō-kué/ké"],[22,"篡位","tshuàn-uī"],[22,"縖裙","hâ-kûn"],[22,"膨疱","phòng-phā"],[22,"膨紗","phòng-se"],[22,"膨鼠","phòng-tshí/tshú"],[22,"褪衫","thǹg-sann"],[22,"褪殼","thǹg-khak"],[22,"褲頭傷冗","khòo-thâu siunn-līng"],[23,"親情五十","tshin-tsiânn gōo-tsa̍p"],[23,"檢采","kiám-tshái"],[23,"親像","tshin/tshan-tshiūnn"],[23,"檢索","kiám-sik"],[23,"遴選","lîn-suán"],[23,"檨仔","suāinn-á"],[23,"鋸鑢仔","kì/kù-lē/luē-á"],[23,"燥水","sò-tsuí"],[23,"錢莊","tsînn-tsng"],[23,"燭光","tsik-kng"],[23,"錢筒仔","tsînn-tâng-á"],[23,"牆圍","tshiûnn-uî"],[23,"隨在","suî-tsāi"],[23,"糜糜卯卯","mi-mi-mauh-mauh"],[23,"霎霎仔雨","sap-sap-á-hōo"],[23,"糝粉","sám-hún"],[23,"頭毛鋏仔","thâu-moo/mn̂g-giap/ngeh-á"],[23,"糞埽","pùn-sò"],[23,"頭殼楞","thâu-khak gông"],[23,"總舖師","tsóng-phòo-sai"],[23,"頷巾","ām-kin/kun"],[23,"總鋪","tsóng-phoo"],[23,"頷胿","ām-kui"],[23,"聲嗽","siann-sàu"],[23,"頷頸筋","ām-kún-kin/kun"],[23,"聲稱","sing-tshing"],[23,"鴨咪仔","ah-bî-á"],[23,"臆謎猜","ioh bī/bî-tshai"],[23,"鴨胘","ah-kiān"],[23,"艱苦罪過","kan-khóo-tsē-kuà"],[23,"鴨雄仔","ah-hîng-á"],[23,"艱難","kan-lân"],[23,"壓霸","ah-pà"],[23,"薅草","khau-tsháu"],[23,"戲弄","hì-lāng"],[23,"薟椒仔","hiam-tsio-á"],[23,"擘柑仔","peh kam-á"],[23,"薟辣","hiam-lua̍h"],[23,"擤鼻","tshìng/tshǹg-phīnn/phī"],[23,"螿蜍","tsiunn-tsî/tsû"],[24,"講通和","kóng-thong-hô"],[24,"蟳仔管","tsîm-á-kóng"],[24,"趨雪","tshu-seh"],[24,"趨勢","tshu-sè"],[24,"豐沛","phong-phài"],[24,"黜毛","thut-mn̂g"],[24,"黜沙","thuh-sua"],[24,"蹔跤步","tsàm kha-pōo"],[24,"黜臭","thuh-tshàu"],[24,"點穴","tiám-hia̍t"],[24,"蹧躂","tsau/tsiau-that"],[24,"鼢鼠","bùn-tshí/tshú"],[24,"嚙骨頭","gè kut-thâu"],[24,"軁磅空","nǹg pōng-khang"],[24,"擲石頭","tàn tsio̍h-thâu"],[24,"擽呧","ngiau-ti"],[24,"軁鑽","nǹg-tsǹg"],[24,"攄頭毛","lu thâu-moo/mn̂g"],[24,"檳榔粕","pin/pun-nn̂g-phoh"],[24,"鎮位","tìn-uī"],[24,"殯儀館","pin-gî-kuán"],[24,"濺水","tsuānn-tsuí"],[24,"雜唸","tsa̍p-liām"],[24,"穢涗","uè/è-suè/sè"],[24,"薰草","hun-tsháu"],[24,"雜插","tsa̍p-tshap"],[24,"藃蟶","hiauh/hiau-than"],[24,"蟧蜈","lâ-giâ"],[24,"雞公","ke/kue-kang"],[24,"蟮蟲仔","siān/sîn-thâng/âng/lâng/tâng-á"],[24,"雞仔捋鹽","ke/kue-á luah iâm"],[24,"雞髻","ke/kue-kuè/kè"],[24,"餾凊飯","liū tshìn-png"],[24,"𥴊仔店","kám-á-tiàm"],[24,"嚨喉蒂仔","nâ-âu-tì-á"],[24,"爍爁","sih/sinnh-nah/nà"],[24,"瓊花","khîng-hue"],[24,"礙虐","gāi/ngāi-gio̍h"],[24,"襟胸","khim-hing"],[24,"譀古","hàm-kóo"],[25,"譀鏡","hàm-kiànn"],[25,"癩𰣻","thái-ko"],[25,"證人","tsìng-jîn/lîn"],[25,"露螺","lōo-lê"],[25,"贈送","tsīng-sàng"],[25,"魔術","môo-su̍t"],[25,"鏡框","kiànn-khing"],[25,"齧肉骨","khè/khuè bah-kut"],[25,"關節","kuan-tsat"],[25,"彎彎斡斡","uan-uan-uat-uat"],[25,"孽譎仔話","gia̍t-khiat-á-uē"],[25,"癮頭","giàn-thâu"],[25,"攘拳","jiāng/giāng kûn"],[25,"籠床","lâng-sn̂g"],[25,"礤冰","tshuah-ping"],[25,"鑢破皮","lù phuà-phuê/phê"],[25,"礤簽","tshuah-tshiam"],[25,"顯靈","hián-lîng"],[25,"蘆黍","lôo-sé/sué"],[25,"驚一趒","kiann-tsi̍t-tiô"],[25,"蘋果","phông-kó"],[25,"蠻皮","bân-phuê/phê"],[25,"蠓罩","báng-tà"],[25,"觀眾","kuan-tsiòng"],[25,"蠓蟲","báng-thâng"],[25,"躡跤尾","neh/nih-kha-bué/bé"],[25,"鰇魚","jiû/liû-hî/hû"],[25,"戇人","gōng-lâng"],[25,"鹹汫","kiâm-tsiánn"],[25,"豔麗","iām-lē"],[25,"鹹菜","kiâm-tshài"],[25,"鑿目","tsha̍k-ba̍k"],[25,"鹹膎","kiâm-kê/kuê"],[25,"鬱卒","ut-tsut"],[25,"麵線糊","mī-suànn-kôo"],[25,"𠕇米","tīng-bí"],[25,"囂俳","hiau-pai"],[25,"𠕇柴","tīng-tshâ"],[25,"攑手","gia̍h-tshiú"],[25,"𫝏鋼","gàn-kǹg"]];
+
+/* ---------- 題庫前處理 ---------- */
+const chars = s => Array.from(s);
+const ENTRIES = BANK.map(([p, w, r], i) => {
+  r = r.normalize('NFC');
+  const parts = r.split(/(\s+|-+)/);          // 保留分隔符以便重組
+  const sylIdx = [];
+  parts.forEach((x, j) => { if (x && !/^(\s+|-+)$/.test(x)) sylIdx.push(j); });
+  return { id: i, p, w, r, parts, sylIdx, cs: chars(w) };
+}).filter(e => e.cs.length === e.sylIdx.length);
+
+// 字頻：挑詞中最少見的字當考點（較接近比賽出題方式）
+const FREQ = {};
+ENTRIES.forEach(e => e.cs.forEach(c => FREQ[c] = (FREQ[c] || 0) + 1));
+const SKIP = new Set(['仔']);
+function pickTarget(e) {
+  let cand = e.cs.map((c, i) => i).filter(i => !SKIP.has(e.cs[i]) && e.cs[i].codePointAt(0) < 0x30000);
+  if (!cand.length) cand = e.cs.map((c, i) => i);
+  const min = Math.min(...cand.map(i => FREQ[e.cs[i]]));
+  const best = cand.filter(i => FREQ[e.cs[i]] === min);
+  return best[Math.floor(Math.random() * best.length)];
+}
+
+/* ---------- 台羅比對 ---------- */
+const TONE_MARK = { '́': 2, '̀': 3, '̂': 5, '̄': 7, '̍': 8, '̋': 9, '̆': 6, '̌': 6 };
+function romanKey(s) {
+  s = (s || '').normalize('NFD').toLowerCase().replace(/[\s\-–「」'’]/g, '');
+  let tone = 0;
+  const m = s.match(/([1-9])$/);
+  if (m) { tone = +m[1]; s = s.slice(0, -1); }
+  let base = '';
+  for (const ch of s) {
+    if (TONE_MARK[ch]) { if (!tone) tone = TONE_MARK[ch]; }
+    else if (/[̀-ͯ]/.test(ch)) { /* 其他附加符號忽略 */ }
+    else base += ch;
+  }
+  base = base.replace(/ⁿ/g, 'nn').replace(/o͘/g, 'oo');
+  const entering = /[ptkh]$/.test(base);
+  if (!tone || tone === 1 || tone === 4) tone = entering ? 4 : 1;
+  return base + tone;
+}
+function romanMatch(input, answer) {
+  const k = romanKey(input);
+  return answer.split('/').some(a => romanKey(a) === k);
+}
+const HAN_EQ = { '臺': '台', '裏': '裡', '著': '着', '爲': '為', '敎': '教', '戶': '户', '眞': '真', '說': '説', '靑': '青' };
+const hanNorm = s => chars((s || '').trim()).map(c => HAN_EQ[c] || c).join('');
+
+/* ---------- 計時 ----------
+   不逐題計時：首頁填的「每題限幾秒」× 題數＝整局的總秒數。
+   總秒數用完就停止作答，沒答的題目都算錯。顯示圈叉的那一下不扣時間。 */
+const FB_MS = 600;
+
+/* ---------- 音效：用 Web Audio 即時合成，不需要音檔 ---------- */
+const SOUND_KEY = 'tl_zyzx_sound';
+let AC = null, soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { return true; } })();
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function beep(freq, at, dur, type, vol) {
+  const t0 = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+const SFX = {
+  ok:     () => { beep(880, 0, .16, 'sine', .3); beep(1318.5, .11, .35, 'sine', .3); },              // 叮咚（上揚）
+  no:     () => { beep(220, 0, .22, 'square', .09); beep(165, .14, .32, 'square', .09); },           // 嗶嗶（下沉）
+  skip:   () => beep(600, 0, .08, 'triangle', .15),                                                  // 輕點
+  tick:   () => beep(1050, 0, .06, 'square', .06),                                                   // 最後 5 秒滴答
+  timeup: () => [784, 659, 523, 392].forEach((f, k) => beep(f, k * .14, .2, 'triangle', .22)),       // 時間到（下行）
+  finish: () => [523, 659, 784, 1047].forEach((f, k) => beep(f, k * .12, k === 3 ? .5 : .18, 'triangle', .22)), // 完成（上行）
+};
+function sfx(name) { if (!soundOn) return; const a = audio(); if (a) try { SFX[name](); } catch (e) {} }
+function syncSoundBtn() { $('btnSound').textContent = soundOn ? '🔊 音效開' : '🔇 音效關'; }
+
+/* ---------- 紀錄 ---------- */
+const REC_KEY = 'tl_zyzx_records_v1';
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function loadRecs() { try { return JSON.parse(localStorage.getItem(REC_KEY)) || []; } catch (e) { return []; } }
+function saveRec(r) { const all = loadRecs(); all.push(r); try { localStorage.setItem(REC_KEY, JSON.stringify(all)); } catch (e) {} }
+
+/* ---------- 畫面 ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function show(id) { ['home', 'game', 'result', 'records'].forEach(x => $(x).classList.toggle('hidden', x !== id)); document.body.classList.toggle('playing', id === 'game'); }
+
+let G = null, tickId = null, fbId = null;
+
+/* 畫面固定：游標放進答案欄時不讓畫面往上跳，題目一直留在最上方 */
+function keepQ() { if (G && !$('game').classList.contains('hidden')) window.scrollTo(0, 0); }
+function focusAns() {
+  const a = $('ans');
+  try { a.focus({ preventScroll: true }); } catch (e) { a.focus(); }
+  keepQ(); setTimeout(keepQ, 300);
+}
+function fitQ() {                          // 題目排不下一行時，字一點一點縮小，直到放得進去
+  const el = $('gQ'); if (!el) return;
+  el.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > el.clientWidth + 1 && size > 14) { size -= 1; el.style.fontSize = size + 'px'; }
+}
+window.addEventListener('resize', () => { if (G && !$('game').classList.contains('hidden')) fitQ(); });
+if (window.visualViewport) {               // 手機鍵盤跳出或收起時，再把題目拉回最上方
+  let vvT = null;
+  window.visualViewport.addEventListener('resize', () => { clearTimeout(vvT); vvT = setTimeout(keepQ, 60); });
+}
+
+function readSettings() {
+  let a = parseInt($('pFrom').value, 10), b = parseInt($('pTo').value, 10), n = parseInt($('qCount').value, 10);
+  const forms = [];
+  if ($('fRoman').checked) forms.push('roman');
+  if ($('fHanzi').checked) forms.push('hanzi');
+  if (!(a >= 1 && a <= 25) || !(b >= 1 && b <= 25)) return { err: '頁數請填 1～25 之間的整數。' };
+  if (a > b) [a, b] = [b, a];
+  if (!(n >= 1)) return { err: '題數至少 1 題。' };
+  if (!forms.length) return { err: '請選擇一種形式（台羅拼音或台文漢字）。' };
+  const sec = parseInt($('perSec').value, 10);
+  if (!(sec >= 1 && sec <= 600)) return { err: '每題秒數請填 1～600 之間的整數。' };
+  const pool = ENTRIES.filter(e => e.p >= a && e.p <= b);
+  if (n > pool.length) n = pool.length;
+  return { a, b, n, forms, pool, sec };
+}
+
+function startGame(settings) {
+  const s = settings || readSettings();
+  if (s.err) { $('setErr').textContent = s.err; return; }
+  $('setErr').textContent = '';
+  $('qCount').value = s.n; $('pFrom').value = s.a; $('pTo').value = s.b; $('perSec').value = s.sec;
+  const pool = s.pool.slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const qs = pool.slice(0, s.n).map(e => {
+    const t = pickTarget(e);
+    return { e, t, type: s.forms[Math.floor(Math.random() * s.forms.length)], ch: e.cs[t], syl: e.parts[e.sylIdx[t]] };
+  });
+  audio();                                  // 按「開始」時啟動音效（瀏覽器規定要由使用者操作啟動）
+  const total = qs.length * s.sec * 1000;   // 總秒數＝題數 × 每題秒數
+  G = { s: { a: s.a, b: s.b, n: s.n, forms: s.forms, pool: s.pool, sec: s.sec }, qs, i: 0, ans: [], skipped: [], review: false, busy: false, total, remain: total };
+  show('game');
+  startClock();
+  showQ(0);
+}
+
+/* ---------- 總時間倒數 ---------- */
+function startClock() { stopClock(); G.last = performance.now(); updClock(); tickId = setInterval(tick, 100); }
+function stopClock() { clearInterval(tickId); clearTimeout(fbId); tickId = fbId = null; }
+function tick() {
+  if (!G) return;
+  const now = performance.now(), dt = now - G.last; G.last = now;
+  if (G.busy || G.paused) return;           // 顯示圈叉、或確認對話框開著時暫停
+  G.remain -= dt;
+  if (G.remain <= 0) { G.remain = 0; updClock(); finish('timeup'); return; }
+  updClock();
+}
+function updClock() {
+  const s = Math.ceil(G.remain / 1000);
+  if (s !== G.lastSec) { if (G.lastSec !== undefined && s > 0 && s <= 5) sfx('tick'); G.lastSec = s; }  // 最後 5 秒滴答聲
+  $('gSec').textContent = s;
+  $('gClock').classList.toggle('low', s <= 10);
+}
+
+/* ---------- 跳過的題號（方形小按鍵）：全部答過一輪後才可點選回頭作答 ---------- */
+function renderSkips() {
+  const list = G.skipped.slice().sort((a, b) => a - b);
+  $('skipBox').classList.toggle('hidden', !list.length);
+  $('skipList').innerHTML = list.map(i => `<button class="sq${G.review && i === G.i ? ' cur' : ''}" data-i="${i}"${G.review ? '' : ' disabled'}>${i + 1}</button>`).join('');
+  $('skipHint').textContent = G.review ? '點題號回頭作答' : '全部答完後可以回頭作答';
+}
+
+function wordWithMark(q) {
+  return q.e.cs.map((c, i) => i === q.t ? `「<span class="t">${esc(c)}</span>」` : esc(c)).join('');
+}
+function romanWithMark(q) {
+  const target = q.e.sylIdx[q.t];
+  return q.e.parts.map((x, j) => j === target ? `「<span class="t">${romanHTML(x)}</span>」` : romanHTML(x)).join('');
+}
+
+/* 台羅文字轉 HTML：能組成預組字的（á à â ā …）直接用字型；
+   無預組字的「字母＋調號」（a̍ e̍ i̍ o̍ u̍、m̄ n̄、n̂…）改用 CSS 把調號畫在字母正上方 */
+const MARK_CLASS = { '́': 't2', '̀': 't3', '̂': 't5', '̄': 't7', '̍': 't8', '̋': 't9' };
+function romanHTML(s) {
+  // 每個詞（空白分隔）包成不換行的區塊，避免自繪調號的字母和後面字母被拆到兩行
+  return String(s || '').normalize('NFC').split(/(\s+)/).map(w => /^\s*$/.test(w) ? w : `<span class="nw">${romanWordHTML(w)}</span>`).join('');
+}
+function romanWordHTML(s) {
+  const a = Array.from(s);
+  let out = '';
+  for (let k = 0; k < a.length; k++) {
+    const base = a[k];
+    const marks = [];
+    while (k + 1 < a.length && /[̀-ͯ]/.test(a[k + 1])) marks.push(a[++k]);
+    const cls = marks.map(m => MARK_CLASS[m]).filter(Boolean);
+    if (!cls.length) { out += esc(base + marks.join('')); continue; }
+    const b = base === 'i' ? 'ı' : base === 'j' ? 'ȷ' : base;   // 有調號時用無點的 i
+    out += `<span class="tm">${esc(b)}<span class="mk ${cls[0]}"></span></span>`;
+  }
+  return out;
+}
+
+/* 調號按鈕：把調號加在游標所在音節「該標的母音」上（依台羅標調規則），並取代原有調號 */
+function tonePos(low) {
+  let i = low.indexOf('a'); if (i >= 0) return i;
+  i = low.indexOf('o'); if (i >= 0) return i;          // o、oo 標在第一個 o
+  i = low.lastIndexOf('e'); if (i >= 0) return i;      // e、er、ere 標在最後一個 e
+  i = Math.max(low.lastIndexOf('i'), low.lastIndexOf('u')); if (i >= 0) return i; // iu→u、ui→i
+  i = low.indexOf('ng'); if (i >= 0) return i;         // 成音節 ng 標在 n
+  i = low.indexOf('m'); if (i >= 0) return i;
+  return low.indexOf('n');
+}
+function applyTone(input, cursor, mark) {
+  const chars = Array.from(input.normalize('NFD'));
+  // 把 NFC 游標位置換算成 NFD 陣列位置
+  let pos = Array.from(input.slice(0, cursor).normalize('NFD')).length;
+  const isL = c => /[A-Za-z̀-ͯ]/.test(c);
+  let st = pos, en = pos;
+  while (st > 0 && isL(chars[st - 1])) st--;
+  while (en < chars.length && isL(chars[en])) en++;
+  if (st === en) return null;
+  const letters = chars.slice(st, en).filter(c => !/[̀-ͯ]/.test(c));  // 去掉舊調號
+  const idx = tonePos(letters.join('').toLowerCase());
+  if (idx < 0) return null;
+  letters.splice(idx + 1, 0, mark);
+  const before = chars.slice(0, st).join(''), syl = letters.join(''), after = chars.slice(en).join('');
+  return { value: (before + syl + after).normalize('NFC'), cursor: (before + syl).normalize('NFC').length };
+}
+function syncAnsView() {
+  const v = $('ans').value;
+  const shown = $('ansBox').classList.contains('mirror') ? toneText(v, v.length).v : v;   // 組字中的數字也先顯示成調號
+  $('ansView').innerHTML = `<span>${romanHTML(shown)}</span>`;
+}
+
+function showQ(i) {
+  G.i = i;
+  const q = G.qs[i];
+  G.busy = false;
+  $('btnSubmit').disabled = false; $('btnSkip').disabled = false;
+  const ans = $('ans'); ans.value = ''; ans.disabled = false; ans.readOnly = false;
+  const no = `<span class="qno">${i + 1}.</span>`;    // 題號寫在題目前面
+  if (q.type === 'roman') {
+    $('gQ').className = 'question'; $('gQ').innerHTML = no + wordWithMark(q);
+    $('toneBtns').classList.remove('hidden');
+    $('hanHint').classList.add('hidden');
+    $('ansBox').classList.add('mirror');
+  } else {
+    $('gQ').className = 'question roman'; $('gQ').innerHTML = no + romanWithMark(q);
+    $('toneBtns').classList.add('hidden');
+    $('hanHint').classList.remove('hidden');
+    $('ansBox').classList.remove('mirror');
+  }
+  fitQ();
+  syncAnsView();
+  renderSkips();
+  focusAns();
+}
+
+function submit(skip) {
+  if (!G || G.busy || $('game').classList.contains('hidden')) return;
+  const i = G.i, q = G.qs[i];
+  if (skip) {                               // 跳過：題號變成下方的方形按鍵，直接到下一題
+    if (!G.skipped.includes(i)) G.skipped.push(i);
+    sfx('skip');
+    advance();
+    return;
+  }
+  if (q.type === 'roman') digitsToTones();  // 還沒換成調號的數字（例如手機組字中直接送出）在這裡換掉
+  const input = $('ans').value.trim();
+  if (!input) { $('ans').focus(); return; }
+  const ok = q.type === 'roman' ? romanMatch(input, q.syl) : hanNorm(input) === hanNorm(q.ch);
+  G.ans[i] = { input, ok };
+  G.skipped = G.skipped.filter(x => x !== i);
+  G.busy = true;
+  // 只在題目後面顯示圈叉，不顯示答案
+  $('gQ').insertAdjacentHTML('beforeend', `<span class="qmark ${ok ? 'ok' : 'no'}">${ok ? '○' : '✕'}</span>`);
+  fitQ();
+  sfx(ok ? 'ok' : 'no');
+  $('ans').readOnly = true;                 // 用唯讀而不是停用，手機鍵盤才不會收起又跳出（畫面就不會跳動）
+  $('btnSubmit').disabled = true; $('btnSkip').disabled = true;
+  renderSkips();
+  clearTimeout(fbId);
+  fbId = setTimeout(function go() { if (!G || !G.busy) return; if (G.paused) { fbId = setTimeout(go, 200); return; } advance(); }, FB_MS);
+}
+function advance() {
+  if (!G.review && G.i + 1 < G.qs.length) { showQ(G.i + 1); return; }
+  G.review = true;                          // 全部答過一輪，開始回頭作答跳過的題
+  if (!G.skipped.length) { finish(); return; }
+  const list = G.skipped.slice().sort((a, b) => a - b);
+  showQ(list.find(x => x > G.i) ?? list[0]);
+}
+
+function formsText(f) { return f.map(x => x === 'roman' ? '台羅拼音' : '台文漢字').join('＋'); }
+
+function finish(reason) {
+  stopClock();
+  G.busy = true;
+  if (reason === 'timeup') sfx('timeup'); else if (reason !== 'quit') sfx('finish');
+  const total = G.qs.length;
+  const correct = G.ans.filter(x => x && x.ok).length;
+  const unanswered = total - G.ans.filter(Boolean).length;
+  const score = Math.round(correct / total * 100);
+  $('rScore').textContent = score;
+  $('rCorrect').textContent = correct; $('rTotal').textContent = total;
+  $('rRate').textContent = Math.round(correct / total * 100) + '%';
+  $('rUsed').textContent = `${Math.round((G.total - G.remain) / 1000)} / ${G.total / 1000}`;
+  const note = !unanswered ? '' : reason === 'timeup' ? `｜<span class="ph">時間到，</span><span class="ph">未作答 ${unanswered} 題算錯</span>` : `｜<span class="ph">中途結束，</span><span class="ph">未作答 ${unanswered} 題算錯</span>`;
+  $('rSetting').innerHTML = `<span class="ph">範圍：第 ${G.s.a} 頁～第 ${G.s.b} 頁</span>｜<span class="ph">題數：${total} 題</span>｜<span class="ph">形式：${formsText(G.s.forms)}</span>｜<span class="ph">每題限 ${G.s.sec} 秒</span>` + note;
+  $('rBody').innerHTML = G.qs.map((q, i) => {
+    const l = G.ans[i];
+    const qHtml = q.type === 'roman' ? wordWithMark(q) : `<span class="roman-font">${romanWithMark(q)}</span>`;
+    const corr = q.type === 'roman' ? `<span class="roman-font">${romanHTML(q.syl)}</span>` : esc(q.ch);
+    const yours = !l ? '（未作答）' : q.type === 'roman' ? `<span class="roman-font">${romanHTML(l.input)}</span>` : esc(l.input);
+    const ok = l && l.ok;
+    return `<tr><td>${i + 1}</td><td>${qHtml}<div class="hint">${esc(q.e.w)}　<span class="roman-font">${romanHTML(q.e.r)}</span>　p.${q.e.p}</div></td>
+      <td>${corr}</td><td class="${l ? (ok ? 'tag-ok' : 'tag-no') : 'hint na'}">${yours}</td>
+      <td class="res ${ok ? 'tag-ok' : 'tag-no'}">${ok ? '○' : '✕'}</td></tr>`;
+  }).join('');
+  const now = new Date();
+  saveRec({ date: todayStr(), time: now.toTimeString().slice(0, 5), from: G.s.a, to: G.s.b, n: total, forms: G.s.forms, correct, score });
+  show('result');
+}
+
+function showRecords() {
+  const today = todayStr();
+  const recs = loadRecs().filter(r => r.date === today);
+  $('recDate').textContent = today;
+  $('recEmpty').classList.toggle('hidden', recs.length > 0);
+  $('recTable').classList.toggle('hidden', recs.length === 0);
+  $('recBody').innerHTML = recs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.time)}</td><td>第 ${r.from} 頁～第 ${r.to} 頁</td><td>${r.n}</td><td>${formsText(r.forms)}</td><td>${r.correct} / ${r.n}</td><td><b>${r.score}</b></td></tr>`).join('');
+  $('recSum').innerHTML = recs.length ? `<span>今日局數 <b>${recs.length}</b></span><span>最高分 <b>${Math.max(...recs.map(r => r.score))}</b></span><span>平均分 <b>${Math.round(recs.reduce((a, r) => a + r.score, 0) / recs.length)}</b></span>` : '';
+  show('records');
+}
+
+/* ---------- 事件 ---------- */
+$('btnStart').onclick = () => startGame();
+$('btnSubmit').onclick = () => submit(false);
+$('btnSkip').onclick = () => submit(true);
+/* 頁面內的確認對話框（發佈成網頁後瀏覽器的 confirm() 會被擋掉，所以自己做） */
+function askConfirm(msg) {
+  return new Promise(res => {
+    const inGame = G && !$('game').classList.contains('hidden');
+    if (inGame) G.paused = true;            // 對話框開著時暫停倒數
+    $('dlgMsg').textContent = msg;
+    $('dlg').classList.remove('hidden');
+    $('dlgOk').focus();
+    const done = v => {
+      $('dlg').classList.add('hidden');
+      $('dlgOk').onclick = $('dlgNo').onclick = null;
+      if (inGame) G.paused = false;
+      if (!v && inGame && !$('ans').readOnly) focusAns();
+      res(v);
+    };
+    $('dlgOk').onclick = () => done(true);
+    $('dlgNo').onclick = () => done(false);
+  });
+}
+const inGame = () => G && !$('game').classList.contains('hidden');
+$('btnQuit').onclick = async () => { if (G && await askConfirm('確定要結束這局嗎？未作答的題目都算錯。')) finish('quit'); };
+syncSoundBtn();
+$('btnSound').addEventListener('mousedown', e => e.preventDefault());   // 不搶走答案欄的游標
+$('btnSound').onclick = () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch (e) {}
+  syncSoundBtn();
+  if (soundOn) sfx('skip');
+  focusAns();
+};
+$('skipList').addEventListener('click', e => {
+  const b = e.target.closest('.sq');
+  if (!b || b.disabled || !G || !G.review || G.busy) return;
+  showQ(+b.dataset.i);
+});
+$('btnAgain').onclick = () => startGame(G.s.err ? null : Object.assign({}, G.s));
+$('btnBack').onclick = () => show('home');
+$('btnHome').onclick = async () => { if (inGame() && !await askConfirm('遊戲進行中，確定要回首頁嗎？這局不會記錄。')) return; stopClock(); show('home'); };
+$('btnRecords').onclick = async () => { if (inGame() && !await askConfirm('遊戲進行中，確定要離開嗎？這局不會記錄。')) return; stopClock(); showRecords(); };
+$('btnClear').onclick = async () => {
+  if (!await askConfirm('確定要清除今天的所有紀錄嗎？')) return;
+  const t = todayStr();
+  try { localStorage.setItem(REC_KEY, JSON.stringify(loadRecs().filter(r => r.date !== t))); } catch (e) {}
+  showRecords();
+};
+$('ans').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submit(false); }
+});
+/* 拼音題：打數字鍵直接變成該聲調的調號（1、4 調無調號＝清除調號），數字本身不留在答案欄。
+   用 input 事件處理，電腦鍵盤、手機鍵盤、貼上都適用。 */
+const DIGIT_MARK = { '1': '', '2': '́', '3': '̀', '4': '', '5': '̂', '6': '̌', '7': '̄', '8': '̍', '9': '̋' };
+function toneText(v, cur) {                                  // 把字串裡的數字換成調號（不改輸入框）
+  let m;
+  while ((m = /[1-9]/.exec(v))) {
+    const i = m.index;
+    const rest = v.slice(0, i) + v.slice(i + 1);
+    const r = applyTone(rest, i, DIGIT_MARK[m[0]]);
+    if (r) { v = r.value; cur = (cur > i) ? r.cursor + Math.max(0, cur - 1 - i) : cur; }
+    else { v = rest; if (cur > i) cur--; }
+  }
+  return { v, cur };
+}
+function digitsToTones() {
+  const a = $('ans');
+  if (!$('ansBox').classList.contains('mirror')) return;     // 只在台羅拼音題
+  const { v, cur } = toneText(a.value, a.selectionStart ?? a.value.length);
+  if (v !== a.value) { a.value = v; try { a.setSelectionRange(cur, cur); } catch (e) {} }
+}
+/* 手機鍵盤（如 Android Gboard）打英文時整個字都在「組字中」，這時不能改輸入框的內容：
+   組字中先在畫面上顯示成調號，組字結束（compositionend）再把數字真正換掉；送出前也會再換一次。 */
+$('ans').addEventListener('input', e => { if (!e.isComposing) digitsToTones(); syncAnsView(); });
+$('ans').addEventListener('compositionend', () => setTimeout(() => { digitsToTones(); syncAnsView(); }, 0));
+document.querySelectorAll('#toneBtns button').forEach(b => {
+  const mark = b.dataset.m;
+  b.innerHTML = `${b.textContent.trim()} <b>${romanHTML('a' + mark)}</b>`;
+  b.addEventListener('mousedown', e => e.preventDefault());
+  b.onclick = () => {
+    const a = $('ans'); if (a.disabled || a.readOnly) return;
+    const r = applyTone(a.value, a.selectionStart ?? a.value.length, mark);
+    if (r) { a.value = r.value; a.setSelectionRange(r.cursor, r.cursor); syncAnsView(); }
+    a.focus();
+  };
+});
+</script>
+</body>
+</html>
