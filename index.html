@@ -161,6 +161,10 @@
   /* 遊戲中：收起最上面的標題列，讓題目和答案框留在畫面最上方 */
   body.playing header{display:none}
   body.playing .wrap{padding-top:10px}
+  /* 手機作答時：整個遊戲畫面釘在「看得到的範圍」最上方，鍵盤跳出來也不會把題目推走（--vt、--vh 由 pinView 設定） */
+  @media (pointer:coarse),(max-width:600px){
+    body.playing .wrap{position:fixed;top:var(--vt,0px);left:0;right:0;height:var(--vh,100%);overflow-y:auto;overscroll-behavior:contain}
+  }
   /* 題目固定在同一行，太長時自動縮小字 */
   #game .question{white-space:nowrap;word-break:normal}
   @media (max-width:480px){
@@ -373,16 +377,39 @@ function saveRec(r) { const all = loadRecs(); all.push(r); try { localStorage.se
 /* ---------- 畫面 ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function show(id) { ['home', 'game', 'result', 'records'].forEach(x => $(x).classList.toggle('hidden', x !== id)); document.body.classList.toggle('playing', id === 'game'); }
+function show(id) { ['home', 'game', 'result', 'records'].forEach(x => $(x).classList.toggle('hidden', x !== id)); document.body.classList.toggle('playing', id === 'game'); window.scrollTo(0, 0); }
 
 let G = null, tickId = null, fbId = null;
 
 /* 畫面固定：游標放進答案欄時不讓畫面往上跳，題目一直留在最上方 */
-function keepQ() { if (G && !$('game').classList.contains('hidden')) window.scrollTo(0, 0); }
+const playing = () => G && !$('game').classList.contains('hidden');
+function pinView() {                       // 讓遊戲畫面跟著手機「看得到的範圍」走（扣掉鍵盤）
+  const v = window.visualViewport;
+  if (!v || !playing() || v.scale > 1.01) return;   // 使用者自己放大畫面時不干涉
+  const st = document.documentElement.style;
+  st.setProperty('--vt', Math.max(0, v.offsetTop) + 'px');
+  st.setProperty('--vh', v.height + 'px');
+}
+function keepQ() {
+  if (!playing()) return;
+  window.scrollTo(0, 0);
+  document.querySelector('.wrap').scrollTop = 0;
+  pinView();
+}
+/* 中文鍵盤跳出較慢、高度會變好幾次，所以連續拉回約 1.5 秒；手指一碰畫面就停，不妨礙自己捲動 */
+let holdId = null;
+function stopHold() { clearInterval(holdId); holdId = null; }
+function holdQ() {
+  stopHold(); keepQ();
+  const end = performance.now() + 1500;
+  holdId = setInterval(() => { keepQ(); if (!playing() || performance.now() > end) stopHold(); }, 50);
+}
+window.addEventListener('touchstart', stopHold, { passive: true });
 function focusAns() {
   const a = $('ans');
+  keepQ();
   try { a.focus({ preventScroll: true }); } catch (e) { a.focus(); }
-  keepQ(); setTimeout(keepQ, 300);
+  holdQ();
 }
 function fitQ() {                          // 題目排不下一行時，字一點一點縮小，直到放得進去
   const el = $('gQ'); if (!el) return;
@@ -391,9 +418,9 @@ function fitQ() {                          // 題目排不下一行時，字一�
   while (el.scrollWidth > el.clientWidth + 1 && size > 14) { size -= 1; el.style.fontSize = size + 'px'; }
 }
 window.addEventListener('resize', () => { if (G && !$('game').classList.contains('hidden')) fitQ(); });
-if (window.visualViewport) {               // 手機鍵盤跳出或收起時，再把題目拉回最上方
-  let vvT = null;
-  window.visualViewport.addEventListener('resize', () => { clearTimeout(vvT); vvT = setTimeout(keepQ, 60); });
+if (window.visualViewport) {               // 手機鍵盤跳出、收起或換鍵盤時，題目仍留在最上方
+  window.visualViewport.addEventListener('resize', holdQ);
+  window.visualViewport.addEventListener('scroll', pinView);
 }
 
 function readSettings() {
